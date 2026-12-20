@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123c32">
+  <meta name="description" content="Een touchvriendelijk Spider Solitaire-spel voor iPhone, iPad en desktop.">
+  <title>Spider Solitaire · Kaartspel</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">♠</span>
+        <div>
+          <h1>Spider Solitaire</h1>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button class="button menu-button" id="menu-button" type="button" aria-label="Spelmenu openen" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu">☰</button>
+        <div class="game-menu" id="game-menu" role="menu" aria-label="Spelacties" hidden>
+          <button class="menu-item" id="menu-undo" type="button" role="menuitem">Ongedaan maken</button>
+          <button class="menu-item" id="menu-hint" type="button" role="menuitem">Tip</button>
+          <button class="menu-item" id="menu-new-game" type="button" role="menuitem">Nieuw spel</button>
+          <button class="menu-item" id="menu-help" type="button" role="menuitem">Speluitleg</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-shell">
+      <section class="control-panel" aria-label="Score en spelstatus">
+        <div class="stats">
+          <div class="stat">
+            <span>Score</span>
+            <strong id="score">500</strong>
+          </div>
+          <div class="stat">
+            <span>Zetten</span>
+            <strong id="moves">0</strong>
+          </div>
+          <div class="stat">
+            <span>Reeksen</span>
+            <strong id="completed-count">0 / 8</strong>
+          </div>
+        </div>
+        <button class="deal-button" id="deal-button" type="button" aria-label="Deel 10 kaarten, nog 50 beschikbaar">
+          <span class="deal-button-icon" aria-hidden="true">♠</span>
+          <span class="deal-button-copy">
+            <strong>Kaarten delen</strong>
+            <small id="stock-count">50 kaarten</small>
+          </span>
+        </button>
+      </section>
+
+      <p class="message" id="message" role="status" aria-live="polite">Tik op een kaart of houd vast en sleep. Gebruik Kaarten delen voor een nieuwe rij.</p>
+
+      <div class="tableau-scroll" id="tableau-scroll" aria-label="Alle tien de kolommen zijn zichtbaar.">
+        <section class="tableau" id="tableau" aria-label="Spider Solitaire-tableau"></section>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="new-game-dialog" aria-labelledby="new-game-title">
+    <form id="new-game-form">
+      <h2 id="new-game-title">Start een nieuw spel</h2>
+      <p>Kies hoeveel symbolen je wilt gebruiken.</p>
+      <div class="difficulty-options">
+        <label class="difficulty-option">
+          <input type="radio" name="difficulty" value="1">
+          <span><strong>Makkelijk</strong><small>1 symbool · vergevingsgezind</small></span>
+        </label>
+        <label class="difficulty-option">
+          <input type="radio" name="difficulty" value="2">
+          <span><strong>Gemiddeld</strong><small>2 symbolen · een evenwichtige partij</small></span>
+        </label>
+        <label class="difficulty-option">
+          <input type="radio" name="difficulty" value="4">
+          <span><strong>Moeilijk</strong><small>4 symbolen · de klassieke uitdaging</small></span>
+        </label>
+      </div>
+      <p class="dialog-warning" id="new-game-warning">Je huidige voortgang gaat verloren.</p>
+      <div class="dialog-actions">
+        <button class="button" id="cancel-new-game" type="button">Annuleren</button>
+        <button class="button button-primary" type="submit">Nieuw spel delen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-content">
+      <h2 id="help-title">Speluitleg</h2>
+      <ol class="rules-list">
+        <li>Bouw acht reeksen van heer tot aas, allemaal in hetzelfde symbool. Voltooide reeksen verdwijnen automatisch van het tableau.</li>
+        <li>Leg een open kaart op een kaart die precies één rang hoger is, of in een lege kolom. Het symbool van de bestemmingskaart maakt niet uit.</li>
+        <li>Alleen een aaneengesloten aflopende reeks van één symbool mag als groep verplaatst worden. Kaarten met gemengde symbolen verplaats je één voor één. Tik op een kaart en daarna op de bestemming, of houd de kaart ingedrukt en sleep haar.</li>
+        <li>Tik op Kaarten delen om op elke kolom een kaart te leggen. Vul eerst elke lege kolom voordat je deelt.</li>
+        <li>Je begint met 500 punten. Een zet, deling of ongedaan maken kost 1 punt; elke voltooide reeks levert 100 punten op.</li>
+      </ol>
+      <p class="keyboard-tip">Je spel wordt automatisch lokaal in deze browser opgeslagen, inclusief de laatste 20 undo-stappen. Als je browsergegevens wist, verdwijnt de save.</p>
+      <p class="keyboard-tip">Sneltoets op desktop: Ctrl/⌘ + Z om ongedaan te maken. Druk op Escape om een selectie te wissen.</p>
+      <div class="dialog-actions">
+        <button class="button button-primary" id="close-help" type="button">Begrepen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog win-dialog" id="win-dialog" aria-labelledby="win-title">
+    <div class="dialog-content">
+      <div class="win-symbol" aria-hidden="true">♠ ♥ ♣ ♦</div>
+      <h2 id="win-title">Je hebt gewonnen!</h2>
+      <p>Alle acht de reeksen zijn voltooid.</p>
+      <div class="win-stats">
+        <div><span>Eindscore</span><strong id="final-score">0</strong></div>
+        <div><span>Zetten</span><strong id="final-moves">0</strong></div>
+      </div>
+      <div class="dialog-actions">
+        <button class="button" id="view-board" type="button">Bekijk bord</button>
+        <button class="button button-primary" id="play-again" type="button">Nog een keer</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
