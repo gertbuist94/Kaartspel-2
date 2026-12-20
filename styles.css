@@ -168,12 +168,14 @@ button:disabled {
 }
 
 .control-panel {
-  display: grid;
-  gap: 12px;
-  padding: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
   background: var(--panel);
   border: 1px solid var(--panel-border);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.14);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -192,8 +194,7 @@ button:disabled {
   min-width: 0;
 }
 
-.stat span,
-.difficulty-picker > span {
+.stat span {
   color: var(--muted);
   font-size: 0.67rem;
   font-weight: 700;
@@ -204,32 +205,6 @@ button:disabled {
 .stat strong {
   font-size: 1.12rem;
   font-variant-numeric: tabular-nums;
-}
-
-.game-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: end;
-}
-
-.difficulty-picker {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-.difficulty-picker select {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 34px 8px 11px;
-  color: var(--text);
-  font-size: 0.82rem;
-  font-weight: 650;
-  background: #174b3f;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 10px;
-  cursor: pointer;
 }
 
 .stock-button {
@@ -296,21 +271,41 @@ button:disabled {
 
 .tableau-scroll {
   width: 100%;
-  overscroll-behavior: contain;
+  padding: 3px 3px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tableau-scroll:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+.tableau-scroll.is-dragging {
+  scroll-snap-type: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .tableau {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px 6px;
+  grid-template-columns: repeat(10, clamp(64px, 19vw, 82px));
+  gap: 8px;
   align-items: start;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 2px;
 }
 
 .tableau-column {
   position: relative;
   min-width: 0;
   height: 150px;
+  scroll-snap-align: start;
   background: rgba(3, 28, 23, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 9px;
@@ -437,7 +432,37 @@ button:disabled {
 }
 
 .face-up.is-dragging {
-  opacity: 0.5;
+  opacity: 0.35;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0.96;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.42);
+  transform: translate(-50%, -50%) rotate(3deg) scale(1.06);
+  transform-origin: center;
+}
+
+.drag-count {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 6px;
+  place-items: center;
+  color: #17251f;
+  font-size: 0.74rem;
+  font-weight: 850;
+  background: var(--gold-bright);
+  border: 2px solid #17251f;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
 .tableau-column.hint-source {
@@ -453,74 +478,6 @@ button:disabled {
 
 .stock-button.hint-target {
   box-shadow: 0 0 0 3px var(--gold-bright);
-}
-
-.completed-panel {
-  margin-top: 16px;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
-  border-radius: 15px;
-}
-
-.completed-heading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.completed-heading h2 {
-  margin: 0;
-  font-size: 0.82rem;
-}
-
-.completed-heading span {
-  color: var(--muted);
-  font-size: 0.66rem;
-}
-
-.completed-runs {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.completed-slot {
-  display: grid;
-  min-width: 0;
-  min-height: 52px;
-  place-items: center;
-  align-content: center;
-  color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-}
-
-.completed-slot.filled {
-  color: var(--gold-bright);
-  background: rgba(244, 201, 93, 0.1);
-  border: 1px solid rgba(244, 201, 93, 0.45);
-}
-
-.completed-slot .run-suit {
-  font-family: Georgia, serif;
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.completed-slot .run-label {
-  margin-top: 3px;
-  font-size: 0.53rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-
-.completed-slot.filled.red {
-  color: #ff9e9e;
 }
 
 .dialog {
@@ -750,15 +707,6 @@ button:disabled {
     font-size: 1.25rem;
   }
 
-  .game-controls {
-    display: flex;
-    align-items: end;
-  }
-
-  .difficulty-picker select {
-    min-width: 160px;
-  }
-
   .message {
     min-height: 42px;
     padding-top: 12px;
@@ -773,6 +721,7 @@ button:disabled {
   .tableau {
     grid-template-columns: repeat(10, minmax(64px, 1fr));
     gap: 12px;
+    width: 100%;
     min-width: 760px;
   }
 
@@ -788,17 +737,6 @@ button:disabled {
     font-size: clamp(1.8rem, 3.2vw, 3rem);
   }
 
-  .completed-panel {
-    padding: 14px 17px;
-  }
-
-  .completed-runs {
-    gap: 9px;
-  }
-
-  .completed-slot {
-    min-height: 60px;
-  }
 }
 
 @media (max-width: 359px) {
@@ -818,7 +756,7 @@ button:disabled {
   }
 
   .tableau {
-    gap: 10px 4px;
+    gap: 6px;
   }
 
   .control-panel {

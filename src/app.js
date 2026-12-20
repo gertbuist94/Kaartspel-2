@@ -8,11 +8,10 @@ import {
 
 const elements = {
   tableau: document.querySelector('#tableau'),
+  tableauScroll: document.querySelector('#tableau-scroll'),
   score: document.querySelector('#score'),
   moves: document.querySelector('#moves'),
   completedCount: document.querySelector('#completed-count'),
-  completedRuns: document.querySelector('#completed-runs'),
-  difficulty: document.querySelector('#difficulty-select'),
   stock: document.querySelector('#stock-button'),
   stockCount: document.querySelector('#stock-count'),
   message: document.querySelector('#message'),
@@ -41,6 +40,9 @@ let currentHint = null;
 let hintTimer = null;
 let layoutFrame = null;
 let winDialogShown = false;
+let touchDrag = null;
+let touchScrollFrame = null;
+let ignoreClick = false;
 
 function cardName(card) {
   return `${rankLabel(card.rank)} of ${SUITS[card.suit].name}`;
@@ -162,7 +164,7 @@ function layoutTableau() {
     if (!width) continue;
 
     const cardHeight = width * 1.4;
-    const maximumHeight = compact ? 330 : 560;
+    const maximumHeight = compact ? 430 : 560;
     const faceUpStep = Math.max(compact ? 18 : 24, width * 0.35);
     const faceDownStep = Math.max(7, width * 0.13);
     const naturalHeight = cards.reduce((height, card, index) => {
@@ -201,39 +203,14 @@ function renderStock() {
   elements.stock.setAttribute('aria-label', `Deal 10 cards, ${count} remaining`);
 }
 
-function renderCompletedRuns() {
-  const fragment = document.createDocumentFragment();
-
-  for (let index = 0; index < 8; index += 1) {
-    const suitName = game.state.completedRuns[index];
-    const slot = document.createElement('div');
-    slot.className = 'completed-slot';
-
-    if (suitName) {
-      const suit = SUITS[suitName];
-      slot.classList.add('filled', suit.color);
-      slot.innerHTML = `<span class="run-suit">${suit.symbol}</span><span class="run-label">K–A</span>`;
-      slot.setAttribute('aria-label', `Completed ${suitName} sequence`);
-    } else {
-      slot.innerHTML = `<span class="run-label">${index + 1}</span>`;
-      slot.setAttribute('aria-label', `Empty sequence slot ${index + 1}`);
-    }
-    fragment.append(slot);
-  }
-
-  elements.completedRuns.replaceChildren(fragment);
-}
-
 function render() {
   elements.score.textContent = String(game.state.score);
   elements.moves.textContent = String(game.state.moves);
   elements.completedCount.textContent = `${game.state.completedRuns.length} / 8`;
-  elements.difficulty.value = String(game.state.difficulty);
   elements.undo.disabled = !game.canUndo;
   elements.hint.disabled = game.state.status === 'won';
   renderStock();
   renderTableau();
-  renderCompletedRuns();
 
   if (game.state.status === 'won' && !winDialogShown) {
     winDialogShown = true;
@@ -288,6 +265,7 @@ function dealCards() {
 }
 
 function undoMove() {
+  clearTouchDrag();
   clearHintTimer();
   selected = null;
   currentHint = null;
@@ -305,6 +283,7 @@ function undoMove() {
 
 function startNewGame(difficulty) {
   const level = parseDifficulty(difficulty);
+  clearTouchDrag();
   clearHintTimer();
   selected = null;
   dragged = null;
@@ -314,11 +293,11 @@ function startNewGame(difficulty) {
   closeDialog(elements.newGameDialog);
   closeDialog(elements.winDialog);
   render();
-  announce(`New ${DIFFICULTIES[level].description} game. Tap a card, then tap its destination.`);
+  announce(`New ${DIFFICULTIES[level].description} game. Tap a card or hold and drag it.`);
 }
 
 function openNewGameDialog() {
-  const chosen = Number(elements.difficulty.value);
+  const chosen = game.state.difficulty;
   for (const radio of elements.newGameForm.querySelectorAll('input[name="difficulty"]')) {
     radio.checked = Number(radio.value) === chosen;
   }
@@ -378,6 +357,215 @@ function clearDragVisuals() {
     element.classList.remove('is-dragging', 'drag-over');
   }
 }
+
+function findTouch(touchList, identifier) {
+  return Array.from(touchList).find((touch) => touch.identifier === identifier);
+}
+
+function clearTouchDrag() {
+  if (!touchDrag) return;
+  window.clearTimeout(touchDrag.timer);
+  if (touchScrollFrame !== null) window.cancelAnimationFrame(touchScrollFrame);
+  touchDrag.ghost?.remove();
+  touchDrag = null;
+  touchScrollFrame = null;
+  elements.tableauScroll.classList.remove('is-dragging');
+  clearDragVisuals();
+}
+
+function suppressSyntheticClick() {
+  ignoreClick = true;
+  window.setTimeout(() => {
+    ignoreClick = false;
+  }, 400);
+}
+
+function positionTouchGhost() {
+  if (!touchDrag?.active || !touchDrag.ghost) return;
+  touchDrag.ghost.style.left = `${touchDrag.x}px`;
+  touchDrag.ghost.style.top = `${touchDrag.y}px`;
+}
+
+function updateTouchDropTarget() {
+  if (!touchDrag?.active) return;
+  for (const column of elements.tableau.querySelectorAll('.drag-over')) {
+    column.classList.remove('drag-over');
+  }
+  touchDrag.toColumn = null;
+
+  const target = document.elementFromPoint(touchDrag.x, touchDrag.y);
+  const column = target?.closest('.tableau-column');
+  if (!column || !elements.tableau.contains(column)) return;
+  const toColumn = Number(column.dataset.column);
+  if (!game.canMove(touchDrag.fromColumn, touchDrag.cardIndex, toColumn)) return;
+
+  touchDrag.toColumn = toColumn;
+  column.classList.add('drag-over');
+}
+
+function autoScrollTouchDrag() {
+  if (!touchDrag?.active) {
+    touchScrollFrame = null;
+    return;
+  }
+
+  const bounds = elements.tableauScroll.getBoundingClientRect();
+  if (touchDrag.x > bounds.left - 24 && touchDrag.x < bounds.left + 56) {
+    elements.tableauScroll.scrollLeft -= 7;
+  } else if (touchDrag.x < bounds.right + 24 && touchDrag.x > bounds.right - 56) {
+    elements.tableauScroll.scrollLeft += 7;
+  }
+
+  positionTouchGhost();
+  updateTouchDropTarget();
+  touchScrollFrame = window.requestAnimationFrame(autoScrollTouchDrag);
+}
+
+function activateTouchDrag() {
+  if (!touchDrag || touchDrag.active) return;
+  const { fromColumn, cardIndex } = touchDrag;
+  const sequence = game.getMovableSequence(fromColumn, cardIndex);
+  const source = elements.tableau.querySelector(
+    `.face-up[data-column="${fromColumn}"][data-index="${cardIndex}"]`
+  );
+  if (!sequence || !source) {
+    clearTouchDrag();
+    return;
+  }
+
+  const bounds = source.getBoundingClientRect();
+  const ghost = source.cloneNode(true);
+  ghost.classList.remove('is-selected', 'is-dragging');
+  ghost.classList.add('drag-ghost');
+  ghost.draggable = false;
+  ghost.removeAttribute('data-column');
+  ghost.removeAttribute('data-index');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.width = `${bounds.width}px`;
+  ghost.style.height = `${bounds.height}px`;
+  ghost.style.zIndex = '1000';
+
+  if (sequence.length > 1) {
+    const count = document.createElement('span');
+    count.className = 'drag-count';
+    count.textContent = String(sequence.length);
+    ghost.append(count);
+  }
+
+  touchDrag.active = true;
+  touchDrag.ghost = ghost;
+  selected = { columnIndex: fromColumn, cardIndex };
+  currentHint = null;
+  clearHintTimer();
+  document.body.append(ghost);
+  elements.tableauScroll.classList.add('is-dragging');
+
+  for (const card of source.parentElement.querySelectorAll('.face-up')) {
+    if (Number(card.dataset.index) >= cardIndex) {
+      card.classList.add('is-dragging', 'is-selected');
+    }
+  }
+
+  positionTouchGhost();
+  announce(`Dragging ${cardName(sequence[0])}. Drop on a highlighted column.`);
+  navigator.vibrate?.(8);
+  touchScrollFrame = window.requestAnimationFrame(autoScrollTouchDrag);
+}
+
+elements.tableau.addEventListener('touchstart', (event) => {
+  if (touchDrag || event.touches.length !== 1 || game.state.status !== 'playing') return;
+  const source = event.target.closest('.face-up[data-column]');
+  if (!source || !elements.tableau.contains(source)) return;
+  const fromColumn = Number(source.dataset.column);
+  const cardIndex = Number(source.dataset.index);
+  if (!game.getMovableSequence(fromColumn, cardIndex)) return;
+
+  const touch = event.changedTouches[0];
+  touchDrag = {
+    identifier: touch.identifier,
+    fromColumn,
+    cardIndex,
+    startX: touch.clientX,
+    startY: touch.clientY,
+    x: touch.clientX,
+    y: touch.clientY,
+    active: false,
+    ghost: null,
+    toColumn: null,
+    timer: null
+  };
+  touchDrag.timer = window.setTimeout(activateTouchDrag, 260);
+}, { passive: true });
+
+elements.tableauScroll.addEventListener('touchmove', (event) => {
+  if (!touchDrag) return;
+  const touch = findTouch(event.touches, touchDrag.identifier);
+  if (!touch) {
+    const wasActive = touchDrag.active;
+    clearTouchDrag();
+    if (wasActive) render();
+    return;
+  }
+
+  touchDrag.x = touch.clientX;
+  touchDrag.y = touch.clientY;
+  if (!touchDrag.active) {
+    const distance = Math.hypot(
+      touchDrag.x - touchDrag.startX,
+      touchDrag.y - touchDrag.startY
+    );
+    if (distance > 12) clearTouchDrag();
+    return;
+  }
+
+  event.preventDefault();
+  positionTouchGhost();
+  updateTouchDropTarget();
+}, { passive: false });
+
+elements.tableauScroll.addEventListener('touchend', (event) => {
+  if (!touchDrag) return;
+  const touch = findTouch(event.changedTouches, touchDrag.identifier);
+  if (!touch) return;
+  if (!touchDrag.active) {
+    clearTouchDrag();
+    return;
+  }
+
+  event.preventDefault();
+  touchDrag.x = touch.clientX;
+  touchDrag.y = touch.clientY;
+  updateTouchDropTarget();
+  const { fromColumn, cardIndex, toColumn } = touchDrag;
+  suppressSyntheticClick();
+  clearTouchDrag();
+
+  if (toColumn !== null) {
+    attemptMove(fromColumn, cardIndex, toColumn);
+  } else {
+    render();
+    announce('Drop the card on a highlighted column, or tap a destination instead.', 'warning');
+  }
+}, { passive: false });
+
+elements.tableauScroll.addEventListener('touchcancel', () => {
+  if (!touchDrag) return;
+  const wasActive = touchDrag.active;
+  if (wasActive) suppressSyntheticClick();
+  clearTouchDrag();
+  if (wasActive) render();
+});
+
+elements.tableau.addEventListener('contextmenu', (event) => {
+  if (touchDrag && event.target.closest('.face-up')) event.preventDefault();
+});
+
+document.addEventListener('click', (event) => {
+  if (ignoreClick && event.target.closest?.('.tableau-scroll')) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
 
 elements.tableau.addEventListener('click', (event) => {
   const cardElement = event.target.closest('.face-up[data-column]');
@@ -484,11 +672,6 @@ elements.newGameForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const data = new FormData(elements.newGameForm);
   startNewGame(data.get('difficulty'));
-});
-
-elements.difficulty.addEventListener('change', () => {
-  const level = parseDifficulty(elements.difficulty.value);
-  announce(`${DIFFICULTIES[level].label} selected. Tap New game to deal ${DIFFICULTIES[level].description}.`);
 });
 
 for (const dialog of [elements.newGameDialog, elements.helpDialog]) {

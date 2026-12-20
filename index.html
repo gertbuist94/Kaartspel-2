@@ -15,7 +15,6 @@
         <span class="brand-mark" aria-hidden="true">♠</span>
         <div>
           <h1>Spider Solitaire</h1>
-          <p>Kaartspel</p>
         </div>
       </div>
       <nav class="top-actions" aria-label="Game actions">
@@ -42,38 +41,20 @@
             <strong id="completed-count">0 / 8</strong>
           </div>
         </div>
-        <div class="game-controls">
-          <label class="difficulty-picker" for="difficulty-select">
-            <span>Difficulty</span>
-            <select id="difficulty-select">
-              <option value="1">Easy · 1 suit</option>
-              <option value="2">Medium · 2 suits</option>
-              <option value="4" selected>Hard · 4 suits</option>
-            </select>
-          </label>
-          <button class="stock-button" id="stock-button" type="button" aria-label="Deal 10 cards, 50 remaining">
-            <span class="stock-card" aria-hidden="true"><span>♠</span></span>
-            <span class="stock-copy">
-              <strong>Deal</strong>
-              <small id="stock-count">50 cards</small>
-            </span>
-          </button>
-        </div>
+        <button class="stock-button" id="stock-button" type="button" aria-label="Deal 10 cards, 50 remaining">
+          <span class="stock-card" aria-hidden="true"><span>♠</span></span>
+          <span class="stock-copy">
+            <strong>Deal</strong>
+            <small id="stock-count">50 cards</small>
+          </span>
+        </button>
       </section>
 
-      <p class="message" id="message" role="status" aria-live="polite">Tap a card, then tap its destination. On desktop, you can also drag.</p>
+      <p class="message" id="message" role="status" aria-live="polite">Tap a card or hold and drag it. Swipe the row to see more columns.</p>
 
-      <div class="tableau-scroll">
+      <div class="tableau-scroll" id="tableau-scroll" tabindex="0" aria-label="Tableau columns. Swipe horizontally to see all ten columns.">
         <section class="tableau" id="tableau" aria-label="Spider Solitaire tableau"></section>
       </div>
-
-      <section class="completed-panel" aria-labelledby="completed-title">
-        <div class="completed-heading">
-          <h2 id="completed-title">Completed sequences</h2>
-          <span>King to ace · same suit</span>
-        </div>
-        <div class="completed-runs" id="completed-runs"></div>
-      </section>
     </main>
   </div>
 
@@ -109,7 +90,7 @@
       <ol class="rules-list">
         <li>Build eight sequences from king down to ace, all in the same suit. Completed sequences leave the table automatically.</li>
         <li>Move a face-up card onto a card exactly one rank higher, or move it to an empty column. Suits do not need to match while building.</li>
-        <li>Move a whole descending sequence by selecting its highest card. On iPhone, tap the card and then tap the destination.</li>
+        <li>Move a whole descending sequence by selecting its highest card. On iPhone, tap the card and then the destination, or touch and hold the card and drag it. Swipe the row horizontally to see all ten columns.</li>
         <li>Deal one card onto each column when the stock has cards. Fill every empty column before dealing.</li>
         <li>You start with 500 points. Moves and deals cost 1 point; each completed sequence earns 100 points.</li>
       </ol>
