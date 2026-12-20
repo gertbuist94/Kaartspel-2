@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#123c32">
-  <meta name="description" content="A touch-friendly Spider Solitaire game for iPhone, iPad, and desktop.">
+  <meta name="description" content="Een touchvriendelijk Spider Solitaire-spel voor iPhone, iPad en desktop.">
   <title>Spider Solitaire · Kaartspel</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -18,82 +18,82 @@
         </div>
       </div>
       <div class="menu-wrap">
-        <button class="button menu-button" id="menu-button" type="button" aria-label="Open game menu" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu">☰</button>
-        <div class="game-menu" id="game-menu" role="menu" aria-label="Game actions" hidden>
-          <button class="menu-item menu-item-primary" id="menu-deal" type="button" role="menuitem"><span>Deal</span><small id="stock-count">50 cards</small></button>
-          <button class="menu-item" id="menu-undo" type="button" role="menuitem">Undo</button>
-          <button class="menu-item" id="menu-hint" type="button" role="menuitem">Hint</button>
-          <button class="menu-item" id="menu-new-game" type="button" role="menuitem">New game</button>
-          <button class="menu-item" id="menu-help" type="button" role="menuitem">How to play</button>
+        <button class="button menu-button" id="menu-button" type="button" aria-label="Spelmenu openen" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu">☰</button>
+        <div class="game-menu" id="game-menu" role="menu" aria-label="Spelacties" hidden>
+          <button class="menu-item menu-item-primary" id="menu-deal" type="button" role="menuitem"><span>Kaarten delen</span><small id="stock-count">50 kaarten</small></button>
+          <button class="menu-item" id="menu-undo" type="button" role="menuitem">Ongedaan maken</button>
+          <button class="menu-item" id="menu-hint" type="button" role="menuitem">Tip</button>
+          <button class="menu-item" id="menu-new-game" type="button" role="menuitem">Nieuw spel</button>
+          <button class="menu-item" id="menu-help" type="button" role="menuitem">Speluitleg</button>
         </div>
       </div>
     </header>
 
     <main class="game-shell">
-      <section class="control-panel" aria-label="Game status and controls">
+      <section class="control-panel" aria-label="Score en spelstatus">
         <div class="stats">
           <div class="stat">
             <span>Score</span>
             <strong id="score">500</strong>
           </div>
           <div class="stat">
-            <span>Moves</span>
+            <span>Zetten</span>
             <strong id="moves">0</strong>
           </div>
           <div class="stat">
-            <span>Sequences</span>
+            <span>Reeksen</span>
             <strong id="completed-count">0 / 8</strong>
           </div>
         </div>
       </section>
 
-      <p class="message" id="message" role="status" aria-live="polite">Tap a card or hold and drag it. Open ☰ to deal.</p>
+      <p class="message" id="message" role="status" aria-live="polite">Tik op een kaart of houd vast en sleep. Open ☰ om te delen.</p>
 
-      <div class="tableau-scroll" id="tableau-scroll" aria-label="All ten tableau columns are visible.">
-        <section class="tableau" id="tableau" aria-label="Spider Solitaire tableau"></section>
+      <div class="tableau-scroll" id="tableau-scroll" aria-label="Alle tien de kolommen zijn zichtbaar.">
+        <section class="tableau" id="tableau" aria-label="Spider Solitaire-tableau"></section>
       </div>
     </main>
   </div>
 
   <dialog class="dialog" id="new-game-dialog" aria-labelledby="new-game-title">
     <form id="new-game-form">
-      <h2 id="new-game-title">Start a new game</h2>
-      <p>Choose how many suits you want to play with.</p>
+      <h2 id="new-game-title">Start een nieuw spel</h2>
+      <p>Kies hoeveel symbolen je wilt gebruiken.</p>
       <div class="difficulty-options">
         <label class="difficulty-option">
           <input type="radio" name="difficulty" value="1">
-          <span><strong>Easy</strong><small>1 suit · more forgiving</small></span>
+          <span><strong>Makkelijk</strong><small>1 symbool · vergevingsgezind</small></span>
         </label>
         <label class="difficulty-option">
           <input type="radio" name="difficulty" value="2">
-          <span><strong>Medium</strong><small>2 suits · a balanced game</small></span>
+          <span><strong>Gemiddeld</strong><small>2 symbolen · een evenwichtige partij</small></span>
         </label>
         <label class="difficulty-option">
           <input type="radio" name="difficulty" value="4">
-          <span><strong>Hard</strong><small>4 suits · the classic challenge</small></span>
+          <span><strong>Moeilijk</strong><small>4 symbolen · de klassieke uitdaging</small></span>
         </label>
       </div>
-      <p class="dialog-warning" id="new-game-warning">Your current game progress will be lost.</p>
+      <p class="dialog-warning" id="new-game-warning">Je huidige voortgang gaat verloren.</p>
       <div class="dialog-actions">
-        <button class="button" id="cancel-new-game" type="button">Cancel</button>
-        <button class="button button-primary" type="submit">Deal new game</button>
+        <button class="button" id="cancel-new-game" type="button">Annuleren</button>
+        <button class="button button-primary" type="submit">Nieuw spel delen</button>
       </div>
     </form>
   </dialog>
 
   <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-content">
-      <h2 id="help-title">How to play</h2>
+      <h2 id="help-title">Speluitleg</h2>
       <ol class="rules-list">
-        <li>Build eight sequences from king down to ace, all in the same suit. Completed sequences leave the table automatically.</li>
-        <li>Move a face-up card onto a card exactly one rank higher, or move it to an empty column. The destination suit does not matter.</li>
-        <li>Only a continuous descending sequence of one suit can move as a group. Mixed-suit cards must be moved one at a time. On iPhone, tap a card and then the destination, or touch and hold the card and drag it.</li>
-        <li>Open ☰ and choose Deal to place one card onto each column. Fill every empty column before dealing.</li>
-        <li>You start with 500 points. Moves, deals, and undo each cost 1 point; each completed sequence earns 100 points.</li>
+        <li>Bouw acht reeksen van heer tot aas, allemaal in hetzelfde symbool. Voltooide reeksen verdwijnen automatisch van het tableau.</li>
+        <li>Leg een open kaart op een kaart die precies één rang hoger is, of in een lege kolom. Het symbool van de bestemmingskaart maakt niet uit.</li>
+        <li>Alleen een aaneengesloten aflopende reeks van één symbool mag als groep verplaatst worden. Kaarten met gemengde symbolen verplaats je één voor één. Tik op een kaart en daarna op de bestemming, of houd de kaart ingedrukt en sleep haar.</li>
+        <li>Open ☰ en kies Kaarten delen om op elke kolom een kaart te leggen. Vul eerst elke lege kolom voordat je deelt.</li>
+        <li>Je begint met 500 punten. Een zet, deling of ongedaan maken kost 1 punt; elke voltooide reeks levert 100 punten op.</li>
       </ol>
-      <p class="keyboard-tip">Desktop shortcut: Ctrl/⌘ + Z to undo. Press Escape to clear a selection.</p>
+      <p class="keyboard-tip">Sneltoets op desktop: Ctrl/⌘ + Z om ongedaan te maken. Druk op Escape om een selectie te wissen.</p>
       <div class="dialog-actions">
-        <button class="button button-primary" id="close-help" type="button">Got it</button>
+        <button class="button button-primary" id="close-help" type="button">Begrepen</button>
       </div>
     </div>
   </dialog>
@@ -101,15 +101,15 @@
   <dialog class="dialog win-dialog" id="win-dialog" aria-labelledby="win-title">
     <div class="dialog-content">
       <div class="win-symbol" aria-hidden="true">♠ ♥ ♣ ♦</div>
-      <h2 id="win-title">You cleared the web!</h2>
-      <p>All eight sequences are complete.</p>
+      <h2 id="win-title">Je hebt gewonnen!</h2>
+      <p>Alle acht de reeksen zijn voltooid.</p>
       <div class="win-stats">
-        <div><span>Final score</span><strong id="final-score">0</strong></div>
-        <div><span>Moves</span><strong id="final-moves">0</strong></div>
+        <div><span>Eindscore</span><strong id="final-score">0</strong></div>
+        <div><span>Zetten</span><strong id="final-moves">0</strong></div>
       </div>
       <div class="dialog-actions">
-        <button class="button" id="view-board" type="button">View board</button>
-        <button class="button button-primary" id="play-again" type="button">Play again</button>
+        <button class="button" id="view-board" type="button">Bekijk bord</button>
+        <button class="button button-primary" id="play-again" type="button">Nog een keer</button>
       </div>
     </div>
   </dialog>

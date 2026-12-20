@@ -1,6 +1,6 @@
 # Kaartspel
 
-A dependency-free Spider Solitaire game built with HTML, CSS, and JavaScript. All ten tableau columns fit on screen without horizontal scrolling. It includes compact mobile cards, a single game menu, tap-to-move controls, touch-and-hold dragging, desktop drag-and-drop, a staggered deal animation, three difficulty levels, scoring, hints, and unlimited undo.
+A dependency-free Spider Solitaire game built with HTML, CSS, and JavaScript, with a Dutch user interface. All ten tableau columns fit on screen without horizontal scrolling. It includes compact mobile cards, a single game menu, tap-to-move controls, touch-and-hold dragging, desktop drag-and-drop, a staggered deal animation, three difficulty levels, scoring, hints, and unlimited undo.
 
 ## Play locally
 
@@ -22,7 +22,7 @@ Open `http://127.0.0.1:8000` in a browser. The server binds to loopback only. Th
 
 ## Controls
 
-Open **☰** for Deal, Undo, Hint, New game, and How to play. On touch devices, tap a card and then its destination, or touch and hold a card briefly and drag it to a highlighted column. Desktop supports drag-and-drop and Ctrl/⌘ + Z for undo. Deal animates the ten new cards in sequence and respects the device's reduced-motion setting.
+Open **☰** for Deal, Undo, Hint, New game, and How to play. On touch devices, tap a card and then its destination, or touch and hold a card briefly and drag it to a highlighted column. Page scrolling is locked during an active card drag and restored afterward. Desktop supports drag-and-drop and Ctrl/⌘ + Z for undo. Deal animates the ten new cards in sequence and respects the device's reduced-motion setting.
 
 ## Rule references
 

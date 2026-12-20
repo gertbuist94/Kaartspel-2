@@ -1,10 +1,4 @@
-import {
-  DIFFICULTIES,
-  SUITS,
-  SpiderGame,
-  parseDifficulty,
-  rankLabel
-} from './game.js';
+import { SUITS, SpiderGame, parseDifficulty } from './game.js';
 
 const elements = {
   tableau: document.querySelector('#tableau'),
@@ -46,9 +40,24 @@ let winDialogShown = false;
 let touchDrag = null;
 let ignoreClick = false;
 let dealAnimationIds = new Set();
+let pageScrollLock = null;
+
+const SUIT_NAMES = Object.freeze({
+  spades: 'schoppen',
+  hearts: 'harten',
+  diamonds: 'ruiten',
+  clubs: 'klaveren'
+});
+const RANK_NAMES = Object.freeze({ 1: 'aas', 11: 'boer', 12: 'vrouw', 13: 'heer' });
+const SHORT_RANK_NAMES = Object.freeze({ 1: 'A', 11: 'B', 12: 'V', 13: 'H' });
+const DIFFICULTY_NAMES = Object.freeze({ 1: '1 symbool', 2: '2 symbolen', 4: '4 symbolen' });
+
+function shortRank(rank) {
+  return SHORT_RANK_NAMES[rank] ?? String(rank);
+}
 
 function cardName(card) {
-  return `${rankLabel(card.rank)} of ${SUITS[card.suit].name}`;
+  return `${RANK_NAMES[card.rank] ?? card.rank} van ${SUIT_NAMES[card.suit]}`;
 }
 
 function announce(text, tone = 'info') {
@@ -77,7 +86,7 @@ function closeDialog(dialog) {
 function openMenu() {
   elements.menu.hidden = false;
   elements.menuButton.setAttribute('aria-expanded', 'true');
-  elements.menuButton.setAttribute('aria-label', 'Close game menu');
+  elements.menuButton.setAttribute('aria-label', 'Spelmenu sluiten');
   elements.menu.querySelector('.menu-item:not(:disabled)')?.focus();
 }
 
@@ -85,7 +94,7 @@ function closeMenu(restoreFocus = false) {
   if (elements.menu.hidden) return;
   elements.menu.hidden = true;
   elements.menuButton.setAttribute('aria-expanded', 'false');
-  elements.menuButton.setAttribute('aria-label', 'Open game menu');
+  elements.menuButton.setAttribute('aria-label', 'Spelmenu openen');
   if (restoreFocus) elements.menuButton.focus();
 }
 
@@ -122,7 +131,7 @@ function createCardElement(card, columnIndex, cardIndex) {
   }
 
   const suit = SUITS[card.suit];
-  const rank = rankLabel(card.rank);
+  const rank = shortRank(card.rank);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `card face-up ${suit.color}`;
@@ -153,7 +162,7 @@ function renderTableau() {
     column.setAttribute('role', 'group');
     column.setAttribute(
       'aria-label',
-      `Column ${columnIndex + 1}, ${cards.length === 0 ? 'empty' : `${cards.length} cards`}`
+      `Kolom ${columnIndex + 1}, ${cards.length === 0 ? 'leeg' : `${cards.length} kaarten`}`
     );
 
     if (currentHint?.type === 'move') {
@@ -166,7 +175,7 @@ function renderTableau() {
       empty.type = 'button';
       empty.className = 'empty-slot';
       empty.textContent = '+';
-      empty.setAttribute('aria-label', `Empty column ${columnIndex + 1}`);
+      empty.setAttribute('aria-label', `Lege kolom ${columnIndex + 1}`);
       column.append(empty);
     }
 
@@ -266,10 +275,10 @@ function playDealAnimation(originRect) {
 
 function renderStock() {
   const count = game.state.stock.length;
-  elements.stockCount.textContent = count === 0 ? 'No deals' : `${count} cards`;
+  elements.stockCount.textContent = count === 0 ? 'Geen delingen' : `${count} kaarten`;
   elements.menuDeal.disabled = count === 0 || game.state.status === 'won';
   elements.menuDeal.classList.toggle('hint-target', currentHint?.type === 'deal');
-  elements.menuDeal.setAttribute('aria-label', `Deal 10 cards, ${count} remaining`);
+  elements.menuDeal.setAttribute('aria-label', `Deel 10 kaarten, nog ${count} beschikbaar`);
 }
 
 function render() {
@@ -302,13 +311,13 @@ function attemptMove(fromColumn, cardIndex, toColumn) {
   render();
 
   if (result.won) {
-    announce('Congratulations! All eight sequences are complete.', 'success');
+    announce('Gefeliciteerd! Alle acht de reeksen zijn voltooid.', 'success');
   } else if (result.completedRuns > 0) {
-    announce(`Sequence complete! You earned ${result.completedRuns * 100} points.`, 'success');
+    announce(`Reeks voltooid! Je kreeg ${result.completedRuns * 100} punten.`, 'success');
   } else if (result.flipped) {
-    announce('Move complete. A new card was revealed.');
+    announce('Zet voltooid. Er is een nieuwe kaart vrijgekomen.');
   } else {
-    announce('Move complete. Choose another card or deal a new row.');
+    announce('Zet voltooid. Kies een andere kaart of deel via het menu.');
   }
   return true;
 }
@@ -330,11 +339,11 @@ function dealCards() {
   render();
   window.requestAnimationFrame(() => playDealAnimation(originRect));
   if (result.won) {
-    announce('Congratulations! All eight sequences are complete.', 'success');
+    announce('Gefeliciteerd! Alle acht de reeksen zijn voltooid.', 'success');
   } else if (result.completedRuns > 0) {
-    announce(`New row dealt. ${result.completedRuns * 100} bonus points!`, 'success');
+    announce(`Nieuwe rij gedeeld. ${result.completedRuns * 100} bonuspunten!`, 'success');
   } else {
-    announce('New row dealt. Ten fresh cards are ready to play.');
+    announce('Nieuwe rij gedeeld. Er liggen tien nieuwe kaarten klaar.');
   }
 }
 
@@ -349,10 +358,10 @@ function undoMove() {
 
   if (game.undo()) {
     render();
-    announce('Last move undone. Undo costs 1 point.');
+    announce('Laatste zet ongedaan gemaakt. Dit kost 1 punt.');
   } else {
     render();
-    announce('There is nothing to undo yet.', 'warning');
+    announce('Er is niets om ongedaan te maken.', 'warning');
   }
 }
 
@@ -369,7 +378,7 @@ function startNewGame(difficulty) {
   closeDialog(elements.newGameDialog);
   closeDialog(elements.winDialog);
   render();
-  announce(`New ${DIFFICULTIES[level].description} game. Tap a card or hold and drag it.`);
+  announce(`Nieuw spel met ${DIFFICULTY_NAMES[level]}. Tik op een kaart of houd vast en sleep.`);
 }
 
 function openNewGameDialog() {
@@ -384,18 +393,18 @@ function openNewGameDialog() {
 function selectCard(columnIndex, cardIndex) {
   const sequence = game.getMovableSequence(columnIndex, cardIndex);
   if (!sequence) {
-    announce('Choose a single face-up card or a same-suit descending sequence.', 'warning');
+    announce('Kies een losse open kaart of een aflopende reeks van hetzelfde symbool.', 'warning');
     return;
   }
 
   if (selected?.columnIndex === columnIndex && selected.cardIndex === cardIndex) {
     selected = null;
-    announce('Selection cleared.');
+    announce('Selectie gewist.');
   } else {
     selected = { columnIndex, cardIndex };
     const card = game.state.tableau[columnIndex][cardIndex];
-    const sequenceText = sequence.length > 1 ? ` and ${sequence.length - 1} cards below it` : '';
-    announce(`Selected ${cardName(card)}${sequenceText}. Tap a destination column.`);
+    const sequenceText = sequence.length > 1 ? ` en ${sequence.length - 1} kaarten eronder` : '';
+    announce(`Geselecteerd: ${cardName(card)}${sequenceText}. Tik op een bestemmingskolom.`);
   }
   currentHint = null;
   clearHintTimer();
@@ -410,16 +419,16 @@ function showHint() {
   render();
 
   if (!hint) {
-    announce('No legal moves or deals are available. Undo a move or start a new game.', 'warning');
+    announce('Geen geldige zetten of delingen beschikbaar. Maak een zet ongedaan of start een nieuw spel.', 'warning');
     return;
   }
 
   if (hint.type === 'deal') {
     openMenu();
-    announce('Hint: choose Deal in the menu.');
+    announce('Tip: kies Kaarten delen in het menu.');
   } else {
     const card = game.state.tableau[hint.fromColumn][hint.cardIndex];
-    announce(`Hint: move ${cardName(card)} from column ${hint.fromColumn + 1} to column ${hint.toColumn + 1}.`);
+    announce(`Tip: verplaats ${cardName(card)} van kolom ${hint.fromColumn + 1} naar kolom ${hint.toColumn + 1}.`);
   }
 
   hintTimer = window.setTimeout(() => {
@@ -439,13 +448,53 @@ function findTouch(touchList, identifier) {
   return Array.from(touchList).find((touch) => touch.identifier === identifier);
 }
 
+function preventPageDrag(event) {
+  if (event.cancelable) event.preventDefault();
+}
+
+function lockPageForDrag() {
+  if (pageScrollLock !== null) return;
+  pageScrollLock = {
+    x: window.scrollX,
+    y: window.scrollY,
+    bodyTop: document.body.style.top
+  };
+  document.documentElement.classList.add('is-card-dragging');
+  document.body.classList.add('is-card-dragging');
+  document.body.style.top = `-${pageScrollLock.y}px`;
+  document.addEventListener('touchmove', preventPageDrag, { capture: true, passive: false });
+}
+
+function unlockPageFromDrag() {
+  if (pageScrollLock === null) return;
+  const { x, y, bodyTop } = pageScrollLock;
+  document.removeEventListener('touchmove', preventPageDrag, true);
+  document.documentElement.classList.remove('is-card-dragging');
+  document.body.classList.remove('is-card-dragging');
+  document.body.style.top = bodyTop;
+  pageScrollLock = null;
+  window.scrollTo(x, y);
+}
+
 function clearTouchDrag() {
-  if (!touchDrag) return;
+  if (!touchDrag) {
+    unlockPageFromDrag();
+    return;
+  }
   window.clearTimeout(touchDrag.timer);
   touchDrag.ghost?.remove();
   touchDrag = null;
   elements.tableauScroll.classList.remove('is-dragging');
   clearDragVisuals();
+  unlockPageFromDrag();
+}
+
+function cancelTouchDrag() {
+  if (!touchDrag) return;
+  const wasActive = touchDrag.active;
+  if (wasActive) suppressSyntheticClick();
+  clearTouchDrag();
+  if (wasActive) render();
 }
 
 function suppressSyntheticClick() {
@@ -514,6 +563,7 @@ function activateTouchDrag() {
   selected = { columnIndex: fromColumn, cardIndex };
   currentHint = null;
   clearHintTimer();
+  lockPageForDrag();
   document.body.append(ghost);
   elements.tableauScroll.classList.add('is-dragging');
 
@@ -524,7 +574,7 @@ function activateTouchDrag() {
   }
 
   positionTouchGhost();
-  announce(`Dragging ${cardName(sequence[0])}. Drop on a highlighted column.`);
+  announce(`Je sleept ${cardName(sequence[0])}. Laat los op een gemarkeerde kolom.`);
   navigator.vibrate?.(8);
   updateTouchDropTarget();
 }
@@ -601,17 +651,11 @@ elements.tableauScroll.addEventListener('touchend', (event) => {
     attemptMove(fromColumn, cardIndex, toColumn);
   } else {
     render();
-    announce('Drop the card on a highlighted column, or tap a destination instead.', 'warning');
+    announce('Laat de kaart los op een gemarkeerde kolom of tik op een bestemming.', 'warning');
   }
 }, { passive: false });
 
-elements.tableauScroll.addEventListener('touchcancel', () => {
-  if (!touchDrag) return;
-  const wasActive = touchDrag.active;
-  if (wasActive) suppressSyntheticClick();
-  clearTouchDrag();
-  if (wasActive) render();
-});
+elements.tableauScroll.addEventListener('touchcancel', cancelTouchDrag);
 
 elements.tableau.addEventListener('contextmenu', (event) => {
   if (touchDrag && event.target.closest('.face-up')) event.preventDefault();
@@ -636,7 +680,7 @@ elements.tableau.addEventListener('click', (event) => {
       } else if (game.getMovableSequence(columnIndex, cardIndex)) {
         selectCard(columnIndex, cardIndex);
       } else {
-        announce('That destination is not one rank higher. Your selection is still active.', 'warning');
+        announce('Die bestemming is niet één rang hoger. Je selectie blijft actief.', 'warning');
       }
       return;
     }
@@ -651,7 +695,7 @@ elements.tableau.addEventListener('click', (event) => {
   if (selected) {
     attemptMove(selected.columnIndex, selected.cardIndex, columnIndex);
   } else if (game.state.tableau[columnIndex].length === 0) {
-    announce('Select a card first, then tap the empty column.');
+    announce('Kies eerst een kaart en tik daarna op de lege kolom.');
   }
 });
 
@@ -795,10 +839,14 @@ document.addEventListener('keydown', (event) => {
     currentHint = null;
     clearHintTimer();
     render();
-    announce('Selection cleared.');
+    announce('Selectie gewist.');
   }
 });
 
+window.addEventListener('blur', cancelTouchDrag);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cancelTouchDrag();
+});
 window.addEventListener('resize', scheduleLayout, { passive: true });
 window.addEventListener('orientationchange', scheduleLayout, { passive: true });
 window.visualViewport?.addEventListener('resize', scheduleLayout, { passive: true });

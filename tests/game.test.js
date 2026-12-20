@@ -5,7 +5,8 @@ import {
   SpiderGame,
   cloneState,
   createDeck,
-  createInitialState
+  createInitialState,
+  rankLabel
 } from '../src/game.js';
 
 let nextCardId = 0;
@@ -45,6 +46,14 @@ function makeRun(suit, startRank = 13, endRank = 1, faceUp = true) {
   }
   return cards;
 }
+
+test('rank labels use Dutch face-card abbreviations', () => {
+  assert.equal(rankLabel(1), 'A');
+  assert.equal(rankLabel(11), 'B');
+  assert.equal(rankLabel(12), 'V');
+  assert.equal(rankLabel(13), 'H');
+  assert.equal(rankLabel(10), '10');
+});
 
 test('each difficulty creates a shuffled 104-card deck with the correct composition', () => {
   for (const difficulty of [1, 2, 4]) {
@@ -262,7 +271,7 @@ test('dealing is blocked while any tableau column is empty', () => {
 
   const result = game.deal();
   assert.equal(result.ok, false);
-  assert.match(result.reason, /empty column/i);
+  assert.match(result.reason, /lege kolom/i);
   assert.deepEqual(game.state, before);
   assert.equal(game.canUndo, false);
 });

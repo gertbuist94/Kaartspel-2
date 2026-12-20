@@ -36,6 +36,20 @@ body {
     linear-gradient(145deg, var(--felt), var(--felt-deep));
 }
 
+html.is-card-dragging,
+html.is-card-dragging body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+body.is-card-dragging {
+  position: fixed;
+  right: 0;
+  left: 0;
+  width: 100%;
+}
+
 button,
 select,
 input {
@@ -276,6 +290,8 @@ button:disabled {
 }
 
 .tableau-scroll.is-dragging {
+  overscroll-behavior: none;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }

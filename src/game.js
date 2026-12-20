@@ -10,20 +10,20 @@ export const SUITS = Object.freeze({
 
 export const DIFFICULTIES = Object.freeze({
   1: Object.freeze({
-    label: 'Easy',
-    description: '1 suit',
+    label: 'Makkelijk',
+    description: '1 symbool',
     suits: Object.freeze(['spades']),
     copies: 8
   }),
   2: Object.freeze({
-    label: 'Medium',
-    description: '2 suits',
+    label: 'Gemiddeld',
+    description: '2 symbolen',
     suits: Object.freeze(['spades', 'hearts']),
     copies: 4
   }),
   4: Object.freeze({
-    label: 'Hard',
-    description: '4 suits',
+    label: 'Moeilijk',
+    description: '4 symbolen',
     suits: Object.freeze(['spades', 'hearts', 'diamonds', 'clubs']),
     copies: 2
   })
@@ -32,16 +32,16 @@ export const DIFFICULTIES = Object.freeze({
 export function parseDifficulty(value) {
   const difficulty = Number(value);
   if (![1, 2, 4].includes(difficulty)) {
-    throw new RangeError('Difficulty must be 1, 2, or 4 suits.');
+    throw new RangeError('Kies 1, 2 of 4 symbolen.');
   }
   return difficulty;
 }
 
 export function rankLabel(rank) {
   if (rank === 1) return 'A';
-  if (rank === 11) return 'J';
-  if (rank === 12) return 'Q';
-  if (rank === 13) return 'K';
+  if (rank === 11) return 'B';
+  if (rank === 12) return 'V';
+  if (rank === 13) return 'H';
   return String(rank);
 }
 
@@ -154,15 +154,15 @@ export class SpiderGame {
 
   moveCards(fromColumn, cardIndex, toColumn) {
     if (this.state.status !== 'playing') {
-      return { ok: false, reason: 'This game is complete. Start a new game to play again.' };
+      return { ok: false, reason: 'Dit spel is afgelopen. Start een nieuw spel om opnieuw te spelen.' };
     }
 
     const sequence = this.getMovableSequence(fromColumn, cardIndex);
     if (!sequence) {
-      return { ok: false, reason: 'Select a single face-up card or a same-suit descending sequence.' };
+      return { ok: false, reason: 'Kies een losse open kaart of een aflopende reeks van hetzelfde symbool.' };
     }
     if (!this.canMove(fromColumn, cardIndex, toColumn)) {
-      return { ok: false, reason: 'Place that sequence on a card one rank higher or in an empty column.' };
+      return { ok: false, reason: 'Leg die reeks op een kaart die één rang hoger is of in een lege kolom.' };
     }
 
     const before = cloneState(this.state);
@@ -191,13 +191,13 @@ export class SpiderGame {
 
   deal() {
     if (this.state.status !== 'playing') {
-      return { ok: false, reason: 'This game is complete. Start a new game to play again.' };
+      return { ok: false, reason: 'Dit spel is afgelopen. Start een nieuw spel om opnieuw te spelen.' };
     }
     if (this.state.stock.length < TABLEAU_COLUMNS) {
-      return { ok: false, reason: 'There are no cards left in the stock.' };
+      return { ok: false, reason: 'Er zijn geen kaarten meer om te delen.' };
     }
     if (this.state.tableau.some((column) => column.length === 0)) {
-      return { ok: false, reason: 'Fill every empty column before dealing a new row.' };
+      return { ok: false, reason: 'Vul elke lege kolom voordat je een nieuwe rij deelt.' };
     }
 
     const before = cloneState(this.state);
