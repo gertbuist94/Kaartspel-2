@@ -1,4 +1,5 @@
 import { SUITS, SpiderGame, parseDifficulty } from './game.js';
+import { loadGame, saveGame } from './storage.js';
 
 const elements = {
   tableau: document.querySelector('#tableau'),
@@ -319,6 +320,7 @@ function attemptMove(fromColumn, cardIndex, toColumn) {
   } else {
     announce('Zet voltooid. Kies een andere kaart of tik op Kaarten delen.');
   }
+  saveGame(game);
   return true;
 }
 
@@ -345,6 +347,7 @@ function dealCards() {
   } else {
     announce('Nieuwe rij gedeeld. Er liggen tien nieuwe kaarten klaar.');
   }
+  saveGame(game);
 }
 
 function undoMove() {
@@ -359,6 +362,7 @@ function undoMove() {
   if (game.undo()) {
     render();
     announce('Laatste zet ongedaan gemaakt. Dit kost 1 punt.');
+    saveGame(game);
   } else {
     render();
     announce('Er is niets om ongedaan te maken.', 'warning');
@@ -379,6 +383,7 @@ function startNewGame(difficulty) {
   closeDialog(elements.winDialog);
   render();
   announce(`Nieuw spel met ${DIFFICULTY_NAMES[level]}. Tik op een kaart of houd vast en sleep.`);
+  saveGame(game);
 }
 
 function openNewGameDialog() {
@@ -844,10 +849,17 @@ document.addEventListener('keydown', (event) => {
 
 window.addEventListener('blur', cancelTouchDrag);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) cancelTouchDrag();
+  if (document.hidden) {
+    cancelTouchDrag();
+    saveGame(game);
+  }
 });
+window.addEventListener('pagehide', () => saveGame(game));
 window.addEventListener('resize', scheduleLayout, { passive: true });
 window.addEventListener('orientationchange', scheduleLayout, { passive: true });
 window.visualViewport?.addEventListener('resize', scheduleLayout, { passive: true });
 
+const restored = loadGame(game);
 render();
+saveGame(game);
+if (restored) announce('Je opgeslagen spel is hersteld.');

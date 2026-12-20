@@ -24,6 +24,10 @@ Open `http://127.0.0.1:8000` in a browser. The server binds to loopback only. Th
 
 Use the visible **Kaarten delen** button to deal. Open **☰** for Undo, Hint, New game, and How to play. On touch devices, tap a card and then its destination, or touch and hold a card briefly and drag it to a highlighted column. Page scrolling is locked during an active card drag and restored afterward. Desktop supports drag-and-drop and Ctrl/⌘ + Z for undo. Deal animates the ten new cards in sequence and respects the device's reduced-motion setting.
 
+## Autosave
+
+The game saves automatically to browser `localStorage` under `kaartspel-spider-save-v1`. The current game and the 20 most recent undo states are restored on the next visit. No data is sent to a server. Clearing site data removes the save, and the game continues in memory if browser storage is unavailable.
+
 ## Rule references
 
 - [Spider (solitaire) — setup, tableau, stock, and scoring](https://en.wikipedia.org/wiki/Spider_(solitaire))
