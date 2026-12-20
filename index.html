@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123c32">
+  <meta name="description" content="A touch-friendly Spider Solitaire game for iPhone, iPad, and desktop.">
+  <title>Spider Solitaire · Kaartspel</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">♠</span>
+        <div>
+          <h1>Spider Solitaire</h1>
+          <p>Kaartspel</p>
+        </div>
+      </div>
+      <nav class="top-actions" aria-label="Game actions">
+        <button class="button button-primary" id="new-game-button" type="button">New game</button>
+        <button class="button" id="undo-button" type="button">Undo</button>
+        <button class="button" id="hint-button" type="button">Hint</button>
+        <button class="button button-icon" id="help-button" type="button" aria-label="How to play">?</button>
+      </nav>
+    </header>
+
+    <main class="game-shell">
+      <section class="control-panel" aria-label="Game status and controls">
+        <div class="stats">
+          <div class="stat">
+            <span>Score</span>
+            <strong id="score">500</strong>
+          </div>
+          <div class="stat">
+            <span>Moves</span>
+            <strong id="moves">0</strong>
+          </div>
+          <div class="stat">
+            <span>Sequences</span>
+            <strong id="completed-count">0 / 8</strong>
+          </div>
+        </div>
+        <div class="game-controls">
+          <label class="difficulty-picker" for="difficulty-select">
+            <span>Difficulty</span>
+            <select id="difficulty-select">
+              <option value="1">Easy · 1 suit</option>
+              <option value="2">Medium · 2 suits</option>
+              <option value="4" selected>Hard · 4 suits</option>
+            </select>
+          </label>
+          <button class="stock-button" id="stock-button" type="button" aria-label="Deal 10 cards, 50 remaining">
+            <span class="stock-card" aria-hidden="true"><span>♠</span></span>
+            <span class="stock-copy">
+              <strong>Deal</strong>
+              <small id="stock-count">50 cards</small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <p class="message" id="message" role="status" aria-live="polite">Tap a card, then tap its destination. On desktop, you can also drag.</p>
+
+      <div class="tableau-scroll">
+        <section class="tableau" id="tableau" aria-label="Spider Solitaire tableau"></section>
+      </div>
+
+      <section class="completed-panel" aria-labelledby="completed-title">
+        <div class="completed-heading">
+          <h2 id="completed-title">Completed sequences</h2>
+          <span>King to ace · same suit</span>
+        </div>
+        <div class="completed-runs" id="completed-runs"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="new-game-dialog" aria-labelledby="new-game-title">
+    <form id="new-game-form">
+      <h2 id="new-game-title">Start a new game</h2>
+      <p>Choose how many suits you want to play with.</p>
+      <div class="difficulty-options">
+        <label class="difficulty-option">
+          <input type="radio" name="difficulty" value="1">
+          <span><strong>Easy</strong><small>1 suit · more forgiving</small></span>
+        </label>
+        <label class="difficulty-option">
+          <input type="radio" name="difficulty" value="2">
+          <span><strong>Medium</strong><small>2 suits · a balanced game</small></span>
+        </label>
+        <label class="difficulty-option">
+          <input type="radio" name="difficulty" value="4">
+          <span><strong>Hard</strong><small>4 suits · the classic challenge</small></span>
+        </label>
+      </div>
+      <p class="dialog-warning" id="new-game-warning">Your current game progress will be lost.</p>
+      <div class="dialog-actions">
+        <button class="button" id="cancel-new-game" type="button">Cancel</button>
+        <button class="button button-primary" type="submit">Deal new game</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-content">
+      <h2 id="help-title">How to play</h2>
+      <ol class="rules-list">
+        <li>Build eight sequences from king down to ace, all in the same suit. Completed sequences leave the table automatically.</li>
+        <li>Move a face-up card onto a card exactly one rank higher, or move it to an empty column. Suits do not need to match while building.</li>
+        <li>Move a whole descending sequence by selecting its highest card. On iPhone, tap the card and then tap the destination.</li>
+        <li>Deal one card onto each column when the stock has cards. Fill every empty column before dealing.</li>
+        <li>You start with 500 points. Moves and deals cost 1 point; each completed sequence earns 100 points.</li>
+      </ol>
+      <p class="keyboard-tip">Desktop shortcut: Ctrl/⌘ + Z to undo. Press Escape to clear a selection.</p>
+      <div class="dialog-actions">
+        <button class="button button-primary" id="close-help" type="button">Got it</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog win-dialog" id="win-dialog" aria-labelledby="win-title">
+    <div class="dialog-content">
+      <div class="win-symbol" aria-hidden="true">♠ ♥ ♣ ♦</div>
+      <h2 id="win-title">You cleared the web!</h2>
+      <p>All eight sequences are complete.</p>
+      <div class="win-stats">
+        <div><span>Final score</span><strong id="final-score">0</strong></div>
+        <div><span>Moves</span><strong id="final-moves">0</strong></div>
+      </div>
+      <div class="dialog-actions">
+        <button class="button" id="view-board" type="button">View board</button>
+        <button class="button button-primary" id="play-again" type="button">Play again</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
