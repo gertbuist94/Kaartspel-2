@@ -22,7 +22,7 @@ Open `http://127.0.0.1:8000` in a browser. The server binds to loopback only. Th
 
 ## Controls
 
-Open **☰** for Deal, Undo, Hint, New game, and How to play. On touch devices, tap a card and then its destination, or touch and hold a card briefly and drag it to a highlighted column. Page scrolling is locked during an active card drag and restored afterward. Desktop supports drag-and-drop and Ctrl/⌘ + Z for undo. Deal animates the ten new cards in sequence and respects the device's reduced-motion setting.
+Use the visible **Kaarten delen** button to deal. Open **☰** for Undo, Hint, New game, and How to play. On touch devices, tap a card and then its destination, or touch and hold a card briefly and drag it to a highlighted column. Page scrolling is locked during an active card drag and restored afterward. Desktop supports drag-and-drop and Ctrl/⌘ + Z for undo. Deal animates the ten new cards in sequence and respects the device's reduced-motion setting.
 
 ## Rule references
 

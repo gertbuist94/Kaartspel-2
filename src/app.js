@@ -10,7 +10,7 @@ const elements = {
   message: document.querySelector('#message'),
   menuButton: document.querySelector('#menu-button'),
   menu: document.querySelector('#game-menu'),
-  menuDeal: document.querySelector('#menu-deal'),
+  dealButton: document.querySelector('#deal-button'),
   menuUndo: document.querySelector('#menu-undo'),
   menuHint: document.querySelector('#menu-hint'),
   menuNewGame: document.querySelector('#menu-new-game'),
@@ -276,9 +276,9 @@ function playDealAnimation(originRect) {
 function renderStock() {
   const count = game.state.stock.length;
   elements.stockCount.textContent = count === 0 ? 'Geen delingen' : `${count} kaarten`;
-  elements.menuDeal.disabled = count === 0 || game.state.status === 'won';
-  elements.menuDeal.classList.toggle('hint-target', currentHint?.type === 'deal');
-  elements.menuDeal.setAttribute('aria-label', `Deel 10 kaarten, nog ${count} beschikbaar`);
+  elements.dealButton.disabled = count === 0 || game.state.status === 'won';
+  elements.dealButton.classList.toggle('hint-target', currentHint?.type === 'deal');
+  elements.dealButton.setAttribute('aria-label', `Deel 10 kaarten, nog ${count} beschikbaar`);
 }
 
 function render() {
@@ -317,14 +317,14 @@ function attemptMove(fromColumn, cardIndex, toColumn) {
   } else if (result.flipped) {
     announce('Zet voltooid. Er is een nieuwe kaart vrijgekomen.');
   } else {
-    announce('Zet voltooid. Kies een andere kaart of deel via het menu.');
+    announce('Zet voltooid. Kies een andere kaart of tik op Kaarten delen.');
   }
   return true;
 }
 
 function dealCards() {
-  const originRect = elements.menuDeal.getBoundingClientRect();
-  closeMenu(true);
+  const originRect = elements.dealButton.getBoundingClientRect();
+  closeMenu();
   const dealtIds = game.state.stock.slice(-10).map((card) => card.id);
   const result = game.deal();
   if (!result.ok) {
@@ -424,8 +424,7 @@ function showHint() {
   }
 
   if (hint.type === 'deal') {
-    openMenu();
-    announce('Tip: kies Kaarten delen in het menu.');
+    announce('Tip: tik op Kaarten delen.');
   } else {
     const card = game.state.tableau[hint.fromColumn][hint.cardIndex];
     announce(`Tip: verplaats ${cardName(card)} van kolom ${hint.fromColumn + 1} naar kolom ${hint.toColumn + 1}.`);
@@ -766,7 +765,7 @@ elements.menuButton.addEventListener('click', () => {
     closeMenu(true);
   }
 });
-elements.menuDeal.addEventListener('click', dealCards);
+elements.dealButton.addEventListener('click', dealCards);
 elements.menuUndo.addEventListener('click', () => {
   closeMenu(true);
   undoMove();

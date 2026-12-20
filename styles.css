@@ -85,6 +85,8 @@ button:disabled {
 }
 
 .topbar {
+  position: relative;
+  z-index: 500;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -178,21 +180,6 @@ button:disabled {
   cursor: pointer;
 }
 
-.menu-item small {
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-.menu-item-primary {
-  color: var(--gold-bright);
-}
-
-.menu-item.hint-target {
-  color: #17251f;
-  background: var(--gold-bright);
-}
-
 .button {
   min-width: 44px;
   min-height: 44px;
@@ -240,9 +227,10 @@ button:disabled {
 
 .stats {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  width: 100%;
+  min-width: 0;
 }
 
 .stat {
@@ -263,6 +251,60 @@ button:disabled {
 .stat strong {
   font-size: 1.12rem;
   font-variant-numeric: tabular-nums;
+}
+
+.deal-button {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 124px;
+  min-height: 50px;
+  padding: 6px 10px 6px 7px;
+  color: var(--text);
+  text-align: left;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.deal-button-icon {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 38px;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.82);
+  background: #243f68;
+  border: 1px solid #f4f0e6;
+  border-radius: 4px;
+}
+
+.deal-button-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.deal-button-copy strong {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.deal-button-copy small {
+  color: var(--muted);
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.deal-button.hint-target {
+  color: #17251f;
+  background: var(--gold-bright);
+  box-shadow: 0 0 0 3px var(--gold-bright);
+}
+
+.deal-button.hint-target small {
+  color: #17251f;
 }
 
 .message {
@@ -637,7 +679,8 @@ button:disabled {
 
 @media (hover: hover) {
   .button:not(:disabled):hover,
-  .menu-item:not(:disabled):hover {
+  .menu-item:not(:disabled):hover,
+  .deal-button:not(:disabled):hover {
     background: rgba(255, 255, 255, 0.15);
     border-color: rgba(255, 255, 255, 0.3);
   }
@@ -668,6 +711,21 @@ button:disabled {
 
   .control-panel {
     padding: 8px;
+  }
+
+  .deal-button {
+    min-width: 112px;
+    padding: 6px 8px 6px 6px;
+  }
+
+  .deal-button-icon {
+    flex-basis: 24px;
+    width: 24px;
+    height: 34px;
+  }
+
+  .deal-button-copy strong {
+    font-size: 0.7rem;
   }
 
   .message {
@@ -811,6 +869,24 @@ button:disabled {
 
   .control-panel {
     padding: 10px;
+  }
+
+  .stats {
+    gap: 4px;
+  }
+
+  .stat span {
+    font-size: 0.58rem;
+    letter-spacing: 0.03em;
+  }
+
+  .deal-button {
+    min-width: 100px;
+    padding: 6px 8px;
+  }
+
+  .deal-button-icon {
+    display: none;
   }
 
 }
