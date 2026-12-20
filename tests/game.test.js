@@ -81,30 +81,38 @@ test('the initial deal creates ten tableau columns and a 50-card stock', () => {
   assert.ok(state.stock.every((card) => !card.faceUp));
 });
 
-test('only face-up unbroken descending sequences can be moved', () => {
+test('only face-up same-suit unbroken descending sequences can move as a group', () => {
   const game = makeEmptyGame();
   game.state.tableau[0] = [
     makeCard(9, 'hearts', false),
     makeCard(8, 'spades'),
-    makeCard(7, 'hearts'),
+    makeCard(7, 'spades'),
     makeCard(6, 'spades')
   ];
-  game.state.tableau[1] = [makeCard(5), makeCard(3)];
+  game.state.tableau[1] = [
+    makeCard(5, 'hearts'),
+    makeCard(4, 'spades'),
+    makeCard(3, 'spades')
+  ];
+  game.state.tableau[2] = [makeCard(5), makeCard(3)];
 
   assert.deepEqual(game.getMovableSequence(0, 1).map((card) => card.rank), [8, 7, 6]);
   assert.equal(game.getMovableSequence(0, 0), null);
   assert.equal(game.getMovableSequence(1, 0), null);
-  assert.deepEqual(game.getMovableSequence(1, 1).map((card) => card.rank), [3]);
+  assert.deepEqual(game.getMovableSequence(1, 1).map((card) => card.rank), [4, 3]);
+  assert.deepEqual(game.getMovableSequence(1, 2).map((card) => card.rank), [3]);
+  assert.equal(game.getMovableSequence(2, 0), null);
+  assert.deepEqual(game.getMovableSequence(2, 1).map((card) => card.rank), [3]);
   assert.equal(game.getMovableSequence(9, 0), null);
   assert.equal(game.getMovableSequence(-1, 0), null);
 });
 
-test('a legal move transfers the sequence, flips the exposed card, and undo restores everything', () => {
+test('a legal same-suit move flips the exposed card and undo restores the board for 1 point', () => {
   const game = makeEmptyGame();
   game.state.tableau[0] = [
     makeCard(2, 'clubs', false),
     makeCard(8, 'hearts'),
-    makeCard(7, 'spades'),
+    makeCard(7, 'hearts'),
     makeCard(6, 'hearts')
   ];
   game.state.tableau[1] = [makeCard(9, 'clubs')];
@@ -122,16 +130,20 @@ test('a legal move transfers the sequence, flips the exposed card, and undo rest
   assert.equal(game.canUndo, true);
 
   assert.equal(game.undo(), true);
-  assert.deepEqual(game.state, before);
+  const expected = cloneState(before);
+  expected.score -= 2;
+  expected.moves += 2;
+  assert.deepEqual(game.state, expected);
   assert.equal(game.canUndo, false);
   assert.equal(game.undo(), false);
+  assert.deepEqual(game.state, expected);
 });
 
 test('illegal moves do not change state or create an undo entry', () => {
   const game = makeEmptyGame();
   game.state.tableau[0] = [makeCard(5)];
   game.state.tableau[1] = [makeCard(7)];
-  game.state.tableau[2] = [makeCard(6)];
+  game.state.tableau[2] = [makeCard(6, 'hearts'), makeCard(5, 'spades')];
   const before = cloneState(game.state);
 
   assert.equal(game.moveCards(0, 0, 1).ok, false);
@@ -152,6 +164,22 @@ test('a partial column can move to an empty column', () => {
   assert.equal(game.state.tableau[0][0].faceUp, true);
 });
 
+test('empty columns accept a whole column or one card from a mixed-suit stack', () => {
+  const wholeColumn = makeEmptyGame();
+  wholeColumn.state.tableau[0] = [makeCard(6)];
+  assert.equal(wholeColumn.moveCards(0, 0, 1).ok, true);
+  assert.equal(wholeColumn.state.tableau[0].length, 0);
+  assert.equal(wholeColumn.state.tableau[1].length, 1);
+
+  const mixedStack = makeEmptyGame();
+  mixedStack.state.tableau[0] = [makeCard(8, 'hearts'), makeCard(7, 'spades')];
+  assert.equal(mixedStack.moveCards(0, 0, 1).ok, false);
+  assert.equal(mixedStack.moveCards(0, 1, 1).ok, true);
+  assert.equal(mixedStack.state.tableau[0].length, 1);
+  assert.equal(mixedStack.state.tableau[0][0].rank, 8);
+  assert.equal(mixedStack.state.tableau[1][0].rank, 7);
+});
+
 test('a same-suit king-to-ace run is removed and awards 100 points', () => {
   const game = makeEmptyGame();
   game.state.tableau[0] = [makeCard(1, 'hearts')];
@@ -168,7 +196,10 @@ test('a same-suit king-to-ace run is removed and awards 100 points', () => {
   assert.equal(game.state.moves, 1);
 
   game.undo();
-  assert.deepEqual(game.state, before);
+  const expected = cloneState(before);
+  expected.score -= 2;
+  expected.moves += 2;
+  assert.deepEqual(game.state, expected);
 });
 
 test('a mixed-suit king-to-ace run stays on the tableau', () => {
@@ -215,7 +246,10 @@ test('dealing adds one face-up card to every column and can be undone', () => {
   assert.equal(game.state.score, 499);
 
   game.undo();
-  assert.deepEqual(game.state, before);
+  const expected = cloneState(before);
+  expected.score -= 2;
+  expected.moves += 2;
+  assert.deepEqual(game.state, expected);
 });
 
 test('dealing is blocked while any tableau column is empty', () => {
@@ -236,6 +270,7 @@ test('dealing is blocked while any tableau column is empty', () => {
 test('completing the eighth run wins the game and undo resumes play', () => {
   const game = makeEmptyGame();
   game.state.completedRuns = Array(7).fill('spades');
+  game.state.score = 1200;
   game.state.tableau[0] = [makeCard(1, 'spades')];
   game.state.tableau[1] = makeRun('spades', 13, 2);
 
@@ -249,6 +284,26 @@ test('completing the eighth run wins the game and undo resumes play', () => {
   assert.equal(game.undo(), true);
   assert.equal(game.state.status, 'playing');
   assert.equal(game.state.completedRuns.length, 7);
+  assert.equal(game.state.score, 1198);
+  assert.equal(game.state.moves, 2);
+});
+
+test('repeated undos charge every action without refunding earlier moves', () => {
+  const game = makeEmptyGame();
+  game.state.tableau[0] = [makeCard(5)];
+  game.state.tableau[1] = [makeCard(6)];
+
+  game.moveCards(0, 0, 1);
+  game.undo();
+  assert.equal(game.state.score, 498);
+  assert.equal(game.state.moves, 2);
+
+  game.moveCards(0, 0, 1);
+  game.undo();
+  assert.equal(game.state.score, 496);
+  assert.equal(game.state.moves, 4);
+  assert.equal(game.state.tableau[0].length, 1);
+  assert.equal(game.state.tableau[1].length, 1);
 });
 
 test('hints prioritize revealing a card and fall back to a legal deal', () => {

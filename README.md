@@ -1,6 +1,6 @@
 # Kaartspel
 
-A dependency-free Spider Solitaire game built with HTML, CSS, and JavaScript. It includes a simplified iPhone layout with one swipeable row of cards, tap-to-move controls, touch-and-hold dragging, desktop drag-and-drop, three difficulty levels, scoring, hints, and unlimited undo.
+A dependency-free Spider Solitaire game built with HTML, CSS, and JavaScript. All ten tableau columns fit on screen without horizontal scrolling. It includes compact mobile cards, a single game menu, tap-to-move controls, touch-and-hold dragging, desktop drag-and-drop, a staggered deal animation, three difficulty levels, scoring, hints, and unlimited undo.
 
 ## Play locally
 
@@ -12,13 +12,22 @@ Open `http://127.0.0.1:8000` in a browser. The server binds to loopback only. Th
 
 ## Rules
 
-- Complete eight king-to-ace sequences in a single suit.
-- Place a face-up card or descending sequence on a card exactly one rank higher, or in an empty column.
-- Sequences being moved may contain mixed suits; completed sequences must be one suit.
-- Fill every empty column before dealing a new row from the stock.
-- Start at 500 points. Moves and deals cost 1 point, and each completed sequence awards 100 points.
+- Use 104 cards: 54 in the initial tableau and 50 in the stock, with ten columns and eight completed runs needed to win.
+- Complete eight king-to-ace sequences in a single suit. Completed sequences leave the tableau automatically.
+- Place a single face-up card on a card exactly one rank higher, regardless of suit, or in an empty column.
+- Move a group only when it is a continuous descending sequence of one suit. Mixed-suit cards must be moved one at a time.
+- Any movable card or valid sequence may fill an empty column. Fill every empty column before dealing from the stock.
+- The stock provides five deals of ten cards, one face-up card per column.
+- Start at 500 points. Moves, deals, and undo each cost 1 point; each completed sequence awards 100 points. The Moves counter includes undos.
 
-On iPhone and other touch devices, swipe the tableau horizontally to see all ten columns. Tap a card and then tap its destination, or touch and hold a card briefly and drag it to a highlighted column. Dragging near either edge scrolls the row automatically. On desktop, drag a card or use the same tap-to-move controls. Use **Undo** or Ctrl/⌘ + Z to reverse a move.
+## Controls
+
+Open **☰** for Deal, Undo, Hint, New game, and How to play. On touch devices, tap a card and then its destination, or touch and hold a card briefly and drag it to a highlighted column. Desktop supports drag-and-drop and Ctrl/⌘ + Z for undo. Deal animates the ten new cards in sequence and respects the device's reduced-motion setting.
+
+## Rule references
+
+- [Spider (solitaire) — setup, tableau, stock, and scoring](https://en.wikipedia.org/wiki/Spider_(solitaire))
+- [Microsoft Spider Solitaire — same-suit group movement and undo scoring](https://en.wikipedia.org/wiki/Microsoft_Spider_Solitaire)
 
 ## Verify
 

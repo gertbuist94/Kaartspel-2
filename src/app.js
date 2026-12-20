@@ -12,13 +12,15 @@ const elements = {
   score: document.querySelector('#score'),
   moves: document.querySelector('#moves'),
   completedCount: document.querySelector('#completed-count'),
-  stock: document.querySelector('#stock-button'),
   stockCount: document.querySelector('#stock-count'),
   message: document.querySelector('#message'),
-  newGame: document.querySelector('#new-game-button'),
-  undo: document.querySelector('#undo-button'),
-  hint: document.querySelector('#hint-button'),
-  help: document.querySelector('#help-button'),
+  menuButton: document.querySelector('#menu-button'),
+  menu: document.querySelector('#game-menu'),
+  menuDeal: document.querySelector('#menu-deal'),
+  menuUndo: document.querySelector('#menu-undo'),
+  menuHint: document.querySelector('#menu-hint'),
+  menuNewGame: document.querySelector('#menu-new-game'),
+  menuHelp: document.querySelector('#menu-help'),
   newGameDialog: document.querySelector('#new-game-dialog'),
   newGameForm: document.querySelector('#new-game-form'),
   newGameWarning: document.querySelector('#new-game-warning'),
@@ -34,6 +36,7 @@ const elements = {
 
 const game = new SpiderGame(4);
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let selected = null;
 let dragged = null;
 let currentHint = null;
@@ -41,8 +44,8 @@ let hintTimer = null;
 let layoutFrame = null;
 let winDialogShown = false;
 let touchDrag = null;
-let touchScrollFrame = null;
 let ignoreClick = false;
+let dealAnimationIds = new Set();
 
 function cardName(card) {
   return `${rankLabel(card.rank)} of ${SUITS[card.suit].name}`;
@@ -71,11 +74,32 @@ function closeDialog(dialog) {
   }
 }
 
+function openMenu() {
+  elements.menu.hidden = false;
+  elements.menuButton.setAttribute('aria-expanded', 'true');
+  elements.menuButton.setAttribute('aria-label', 'Close game menu');
+  elements.menu.querySelector('.menu-item:not(:disabled)')?.focus();
+}
+
+function closeMenu(restoreFocus = false) {
+  if (elements.menu.hidden) return;
+  elements.menu.hidden = true;
+  elements.menuButton.setAttribute('aria-expanded', 'false');
+  elements.menuButton.setAttribute('aria-label', 'Open game menu');
+  if (restoreFocus) elements.menuButton.focus();
+}
+
 function clearHintTimer() {
   if (hintTimer !== null) {
     window.clearTimeout(hintTimer);
     hintTimer = null;
   }
+}
+
+function markDealCard(element, card, columnIndex) {
+  if (!dealAnimationIds.has(card.id)) return;
+  element.dataset.dealCard = 'true';
+  element.dataset.dealOrder = String(columnIndex);
 }
 
 function createCardElement(card, columnIndex, cardIndex) {
@@ -93,6 +117,7 @@ function createCardElement(card, columnIndex, cardIndex) {
     back.style.zIndex = String(cardIndex + 1);
     back.setAttribute('aria-hidden', 'true');
     back.innerHTML = '<span>♠</span>';
+    markDealCard(back, card, columnIndex);
     return back;
   }
 
@@ -109,6 +134,7 @@ function createCardElement(card, columnIndex, cardIndex) {
   button.setAttribute('aria-pressed', String(Boolean(isSelected)));
   if (isSelected) button.classList.add('is-selected');
   if (isHinted) button.classList.add('is-selected');
+  markDealCard(button, card, columnIndex);
   button.innerHTML = `
     <span class="card-corner"><span>${rank}</span><span class="corner-suit">${suit.symbol}</span></span>
     <span class="card-suit" aria-hidden="true">${suit.symbol}</span>
@@ -139,7 +165,7 @@ function renderTableau() {
       const empty = document.createElement('button');
       empty.type = 'button';
       empty.className = 'empty-slot';
-      empty.textContent = 'Empty';
+      empty.textContent = '+';
       empty.setAttribute('aria-label', `Empty column ${columnIndex + 1}`);
       column.append(empty);
     }
@@ -163,7 +189,7 @@ function layoutTableau() {
     const width = column.clientWidth;
     if (!width) continue;
 
-    const cardHeight = width * 1.4;
+    const cardHeight = Math.max(44, width * 1.4);
     const maximumHeight = compact ? 430 : 560;
     const faceUpStep = Math.max(compact ? 18 : 24, width * 0.35);
     const faceDownStep = Math.max(7, width * 0.13);
@@ -186,7 +212,7 @@ function layoutTableau() {
     });
 
     const contentHeight = cards.length > 0 ? offset + cardHeight + 12 : cardHeight + 12;
-    column.style.height = `${Math.max(compact ? 132 : 170, contentHeight)}px`;
+    column.style.height = `${Math.max(compact ? 108 : 170, contentHeight)}px`;
   }
 }
 
@@ -195,20 +221,63 @@ function scheduleLayout() {
   layoutFrame = window.requestAnimationFrame(layoutTableau);
 }
 
+function playDealAnimation(originRect) {
+  const cards = [...elements.tableau.querySelectorAll('[data-deal-card="true"]')];
+  dealAnimationIds.clear();
+  if (reducedMotion.matches || cards.length === 0 || typeof cards[0].animate !== 'function') return;
+
+  const origin = originRect?.width ? originRect : elements.menuButton.getBoundingClientRect();
+  const originX = origin.left + origin.width / 2;
+  const originY = origin.top + origin.height / 2;
+
+  for (const card of cards) {
+    const bounds = card.getBoundingClientRect();
+    const deltaX = originX - (bounds.left + bounds.width / 2);
+    const deltaY = originY - (bounds.top + bounds.height / 2);
+    const order = Number(card.dataset.dealOrder || 0);
+    const originalZ = card.style.zIndex;
+    card.style.zIndex = String(400 + order);
+
+    const animation = card.animate([
+      {
+        transform: `translate(${deltaX}px, ${deltaY}px) scale(0.72) rotate(-4deg)`,
+        opacity: 0
+      },
+      {
+        transform: 'translate(0, 0) scale(1) rotate(0deg)',
+        opacity: 1
+      }
+    ], {
+      duration: 300,
+      delay: order * 55,
+      easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)',
+      fill: 'backwards'
+    });
+
+    animation.finished.then(() => {
+      card.style.zIndex = originalZ;
+    }, () => {
+      card.style.zIndex = originalZ;
+    });
+    card.removeAttribute('data-deal-card');
+    card.removeAttribute('data-deal-order');
+  }
+}
+
 function renderStock() {
   const count = game.state.stock.length;
-  elements.stockCount.textContent = count === 0 ? 'Empty' : `${count} cards`;
-  elements.stock.disabled = count === 0 || game.state.status === 'won';
-  elements.stock.classList.toggle('hint-target', currentHint?.type === 'deal');
-  elements.stock.setAttribute('aria-label', `Deal 10 cards, ${count} remaining`);
+  elements.stockCount.textContent = count === 0 ? 'No deals' : `${count} cards`;
+  elements.menuDeal.disabled = count === 0 || game.state.status === 'won';
+  elements.menuDeal.classList.toggle('hint-target', currentHint?.type === 'deal');
+  elements.menuDeal.setAttribute('aria-label', `Deal 10 cards, ${count} remaining`);
 }
 
 function render() {
   elements.score.textContent = String(game.state.score);
   elements.moves.textContent = String(game.state.moves);
   elements.completedCount.textContent = `${game.state.completedRuns.length} / 8`;
-  elements.undo.disabled = !game.canUndo;
-  elements.hint.disabled = game.state.status === 'won';
+  elements.menuUndo.disabled = !game.canUndo;
+  elements.menuHint.disabled = game.state.status === 'won';
   renderStock();
   renderTableau();
 
@@ -245,6 +314,9 @@ function attemptMove(fromColumn, cardIndex, toColumn) {
 }
 
 function dealCards() {
+  const originRect = elements.menuDeal.getBoundingClientRect();
+  closeMenu(true);
+  const dealtIds = game.state.stock.slice(-10).map((card) => card.id);
   const result = game.deal();
   if (!result.ok) {
     announce(result.reason, 'warning');
@@ -254,7 +326,9 @@ function dealCards() {
   selected = null;
   currentHint = null;
   clearHintTimer();
+  dealAnimationIds = new Set(dealtIds);
   render();
+  window.requestAnimationFrame(() => playDealAnimation(originRect));
   if (result.won) {
     announce('Congratulations! All eight sequences are complete.', 'success');
   } else if (result.completedRuns > 0) {
@@ -265,6 +339,7 @@ function dealCards() {
 }
 
 function undoMove() {
+  closeMenu();
   clearTouchDrag();
   clearHintTimer();
   selected = null;
@@ -274,7 +349,7 @@ function undoMove() {
 
   if (game.undo()) {
     render();
-    announce('Last move undone.');
+    announce('Last move undone. Undo costs 1 point.');
   } else {
     render();
     announce('There is nothing to undo yet.', 'warning');
@@ -283,6 +358,7 @@ function undoMove() {
 
 function startNewGame(difficulty) {
   const level = parseDifficulty(difficulty);
+  closeMenu();
   clearTouchDrag();
   clearHintTimer();
   selected = null;
@@ -308,7 +384,7 @@ function openNewGameDialog() {
 function selectCard(columnIndex, cardIndex) {
   const sequence = game.getMovableSequence(columnIndex, cardIndex);
   if (!sequence) {
-    announce('Choose a face-up card in an unbroken descending sequence.', 'warning');
+    announce('Choose a single face-up card or a same-suit descending sequence.', 'warning');
     return;
   }
 
@@ -339,7 +415,8 @@ function showHint() {
   }
 
   if (hint.type === 'deal') {
-    announce('Hint: deal a new row from the stock.');
+    openMenu();
+    announce('Hint: choose Deal in the menu.');
   } else {
     const card = game.state.tableau[hint.fromColumn][hint.cardIndex];
     announce(`Hint: move ${cardName(card)} from column ${hint.fromColumn + 1} to column ${hint.toColumn + 1}.`);
@@ -365,10 +442,8 @@ function findTouch(touchList, identifier) {
 function clearTouchDrag() {
   if (!touchDrag) return;
   window.clearTimeout(touchDrag.timer);
-  if (touchScrollFrame !== null) window.cancelAnimationFrame(touchScrollFrame);
   touchDrag.ghost?.remove();
   touchDrag = null;
-  touchScrollFrame = null;
   elements.tableauScroll.classList.remove('is-dragging');
   clearDragVisuals();
 }
@@ -401,24 +476,6 @@ function updateTouchDropTarget() {
 
   touchDrag.toColumn = toColumn;
   column.classList.add('drag-over');
-}
-
-function autoScrollTouchDrag() {
-  if (!touchDrag?.active) {
-    touchScrollFrame = null;
-    return;
-  }
-
-  const bounds = elements.tableauScroll.getBoundingClientRect();
-  if (touchDrag.x > bounds.left - 24 && touchDrag.x < bounds.left + 56) {
-    elements.tableauScroll.scrollLeft -= 7;
-  } else if (touchDrag.x < bounds.right + 24 && touchDrag.x > bounds.right - 56) {
-    elements.tableauScroll.scrollLeft += 7;
-  }
-
-  positionTouchGhost();
-  updateTouchDropTarget();
-  touchScrollFrame = window.requestAnimationFrame(autoScrollTouchDrag);
 }
 
 function activateTouchDrag() {
@@ -469,7 +526,7 @@ function activateTouchDrag() {
   positionTouchGhost();
   announce(`Dragging ${cardName(sequence[0])}. Drop on a highlighted column.`);
   navigator.vibrate?.(8);
-  touchScrollFrame = window.requestAnimationFrame(autoScrollTouchDrag);
+  updateTouchDropTarget();
 }
 
 elements.tableau.addEventListener('touchstart', (event) => {
@@ -658,11 +715,30 @@ elements.tableau.addEventListener('dragend', () => {
   render();
 });
 
-elements.stock.addEventListener('click', dealCards);
-elements.undo.addEventListener('click', undoMove);
-elements.hint.addEventListener('click', showHint);
-elements.newGame.addEventListener('click', openNewGameDialog);
-elements.help.addEventListener('click', () => showDialog(elements.helpDialog));
+elements.menuButton.addEventListener('click', () => {
+  if (elements.menu.hidden) {
+    openMenu();
+  } else {
+    closeMenu(true);
+  }
+});
+elements.menuDeal.addEventListener('click', dealCards);
+elements.menuUndo.addEventListener('click', () => {
+  closeMenu(true);
+  undoMove();
+});
+elements.menuHint.addEventListener('click', () => {
+  closeMenu(true);
+  showHint();
+});
+elements.menuNewGame.addEventListener('click', () => {
+  closeMenu(true);
+  openNewGameDialog();
+});
+elements.menuHelp.addEventListener('click', () => {
+  closeMenu(true);
+  showDialog(elements.helpDialog);
+});
 elements.closeHelp.addEventListener('click', () => closeDialog(elements.helpDialog));
 elements.cancelNewGame.addEventListener('click', () => closeDialog(elements.newGameDialog));
 elements.viewBoard.addEventListener('click', () => closeDialog(elements.winDialog));
@@ -674,6 +750,30 @@ elements.newGameForm.addEventListener('submit', (event) => {
   startNewGame(data.get('difficulty'));
 });
 
+elements.menu.addEventListener('keydown', (event) => {
+  const items = [...elements.menu.querySelectorAll('.menu-item:not(:disabled)')];
+  const currentIndex = items.indexOf(document.activeElement);
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = (currentIndex + direction + items.length) % items.length;
+    items[nextIndex]?.focus();
+  } else if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu(true);
+  } else if (event.key === 'Tab') {
+    closeMenu();
+  }
+});
+
+document.addEventListener('click', (event) => {
+  if (!elements.menu.hidden && !event.target.closest('.menu-wrap')) closeMenu();
+});
+
 for (const dialog of [elements.newGameDialog, elements.helpDialog]) {
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) closeDialog(dialog);
@@ -681,6 +781,10 @@ for (const dialog of [elements.newGameDialog, elements.helpDialog]) {
 }
 
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !elements.menu.hidden) {
+    closeMenu(true);
+    return;
+  }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
     event.preventDefault();
     undoMove();

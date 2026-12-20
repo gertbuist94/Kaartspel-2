@@ -129,9 +129,10 @@ export class SpiderGame {
     const column = this.state.tableau[columnIndex];
     if (!column || cardIndex < 0 || cardIndex >= column.length) return null;
     if (!column[cardIndex].faceUp) return null;
+    const suit = column[cardIndex].suit;
 
     for (let index = cardIndex; index < column.length; index += 1) {
-      if (!column[index].faceUp) return null;
+      if (!column[index].faceUp || column[index].suit !== suit) return null;
       if (index > cardIndex && column[index - 1].rank !== column[index].rank + 1) {
         return null;
       }
@@ -146,8 +147,6 @@ export class SpiderGame {
     const sequence = this.getMovableSequence(fromColumn, cardIndex);
     const destination = this.state.tableau[toColumn];
     if (!sequence || !destination) return false;
-    if (destination.length === 0 && cardIndex === 0) return false;
-
     if (destination.length === 0) return true;
     const topCard = destination[destination.length - 1];
     return topCard.faceUp && topCard.rank === sequence[0].rank + 1;
@@ -160,7 +159,7 @@ export class SpiderGame {
 
     const sequence = this.getMovableSequence(fromColumn, cardIndex);
     if (!sequence) {
-      return { ok: false, reason: 'Select a face-up card in an unbroken descending sequence.' };
+      return { ok: false, reason: 'Select a single face-up card or a same-suit descending sequence.' };
     }
     if (!this.canMove(fromColumn, cardIndex, toColumn)) {
       return { ok: false, reason: 'Place that sequence on a card one rank higher or in an empty column.' };
@@ -220,7 +219,14 @@ export class SpiderGame {
 
   undo() {
     if (this.undoStack.length === 0) return false;
-    this.state = this.undoStack.pop();
+    const currentScore = this.state.score;
+    const currentMoves = this.state.moves;
+    const currentCompleted = this.state.completedRuns.length;
+    const snapshot = this.undoStack.pop();
+    const completedDelta = currentCompleted - snapshot.completedRuns.length;
+    this.state = snapshot;
+    this.state.moves = currentMoves + 1;
+    this.state.score = currentScore - 1 - (completedDelta * 100);
     return true;
   }
 
@@ -237,6 +243,7 @@ export class SpiderGame {
         for (let toColumn = 0; toColumn < TABLEAU_COLUMNS; toColumn += 1) {
           if (!this.canMove(fromColumn, cardIndex, toColumn)) continue;
           const destination = this.state.tableau[toColumn];
+          if (destination.length === 0 && cardIndex === 0) continue;
           const destinationTop = destination[destination.length - 1];
           let priority = sequence.length;
 
